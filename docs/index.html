@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f0e8">
+<meta name="description" content="A curated collection of free wallpapers for iPhone 17 Pro Max.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fieldglass">
+<title>Fieldglass</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="fieldglass.css">
+<script src="studio.js" defer></script>
+<script src="patterns.js?v=2" defer></script>
+<script src="app.js?v=2" defer></script>
+</head>
+<body>
+<header class="masthead"><div class="bar shell">
+  <a class="brand" href="./" aria-label="Fieldglass home"><span class="brand-icon" aria-hidden="true">◉</span><span>Fieldglass</span></a>
+  <div class="mast-actions"><button class="plain studio-link" id="studio-open"><span data-icon="spark"></span><span>Studio</span></button><button class="plain" id="random" aria-label="Surprise me"><span data-icon="shuffle"></span><span>Surprise me</span></button><button class="saved-button" id="saved" aria-pressed="false"><span data-icon="heart"></span><span>Library</span><span id="saved-count" hidden></span></button></div>
+</div></header>
+<main class="shell">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-photo" aria-hidden="true"></div>
+    <div class="hero-main">
+      <h1 id="hero-title">The wallpaper<br>field guide.</h1>
+      <p>Wildlife, quiet places, and a studio for making your own.</p>
+      <button class="primary" id="hero-wildlife">Explore wildlife <span data-icon="arrowDown"></span></button>
+    </div>
+    <button class="spotlight" data-feature="arctic-fox" aria-label="Preview Silver Fox">Silver Fox <span data-icon="arrowUpRight"></span></button>
+  </section>
+  <section class="collection" id="collection" aria-labelledby="collection-title">
+    <div class="collection-head">
+      <div><h2 id="collection-title">Discover</h2><p id="count" aria-live="polite"></p></div>
+      <label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Try gray material teal" autocomplete="off" aria-label="Search wallpapers"></label>
+    </div>
+    <div class="library-tools" id="library-tools" hidden>
+      <label class="library-select">Collection <select id="library-collection"></select></label>
+      <button class="filter" id="collection-new">+ New collection</button>
+      <button class="filter" id="collection-rename" hidden>Rename</button>
+      <button class="filter" id="collection-delete" hidden>Delete</button>
+    </div>
+    <div class="filters" id="filters" aria-label="Wallpaper categories"></div>
+    <div class="browse-options">
+      <label>Tone <select id="tone"><option value="">Any</option><option value="soft">Soft</option><option value="light">Light</option><option value="dark">Dark</option><option value="bright">Bright</option></select></label>
+      <label class="clock-option"><input id="clock-friendly" type="checkbox"> Room for clock</label>
+    </div>
+    <div class="gallery" id="gallery"></div>
+    <button class="filter more" id="more" hidden>Show more wallpapers <span data-icon="arrowDown"></span></button>
+    <div class="empty" id="empty" hidden><span data-icon="heart" id="empty-icon"></span><h3></h3><p></p><button class="primary" id="reset">Browse wallpapers <span data-icon="arrowUpRight"></span></button></div>
+  </section>
+  <footer><span>Fieldglass <span class="footer-device">· iPhone 17 Pro Max</span></span><button id="install-open" class="install-link"><span data-icon="install"></span> Install app</button></footer>
+</main>
+<dialog id="preview" aria-labelledby="wall-title">
+  <div class="dialog-inner">
+    <button class="close icon-button" id="close" aria-label="Close preview"><span data-icon="close"></span></button>
+    <div class="preview-stage">
+      <button class="nav-image icon-button" id="previous" aria-label="Previous wallpaper"><span data-icon="left"></span></button>
+      <div class="phone" id="phone" data-mode="lock">
+        <img id="wall-image" alt="">
+        <span class="dynamic"></span>
+        <div class="lock-overlay" aria-hidden="true"><span id="phone-date"></span><strong id="phone-clock"></strong><div class="lock-tools"><span data-icon="flash"></span><span data-icon="camera"></span></div></div>
+        <div class="home-overlay" aria-hidden="true"><div class="app-grid" id="app-grid"></div><div class="app-dock" id="app-dock"></div></div>
+        <span class="phone-bottom"></span>
+      </div>
+      <button class="nav-image icon-button" id="next" aria-label="Next wallpaper"><span data-icon="right"></span></button>
+    </div>
+    <div class="preview-details">
+      <p class="wall-category" id="wall-category"></p><h2 id="wall-title"></h2><p class="wall-note" id="wall-note"></p>
+      <fieldset class="modes"><legend>Preview</legend><label><input type="radio" name="mode" value="lock" checked><span>Lock Screen</span></label><label><input type="radio" name="mode" value="home"><span>Home Screen</span></label><label><input type="radio" name="mode" value="clean"><span>Image</span></label></fieldset>
+      <details class="image-edits"><summary>Crop, blur &amp; dim</summary>
+        <label class="studio-field">Zoom <input id="wall-zoom" type="range" min="100" max="165" value="100"></label>
+        <label class="studio-field">Horizontal <input id="wall-x" type="range" min="-100" max="100" value="0"></label>
+        <label class="studio-field">Vertical <input id="wall-y" type="range" min="-100" max="100" value="0"></label>
+        <label class="studio-field">Blur <input id="wall-blur" type="range" min="0" max="35" value="0"></label>
+        <label class="studio-field">Dim <input id="wall-dim" type="range" min="0" max="75" value="0"></label>
+      </details>
+      <div class="spec">1320 × 2868 px <span>·</span> iPhone 17 Pro Max</div>
+      <div class="detail-actions"><button class="primary" id="wall-share" disabled><span data-icon="share"></span> Save to Photos</button><button id="save-wall" class="icon-button save-wall" aria-label="Save wallpaper" aria-pressed="false"><span data-icon="heart"></span></button></div>
+      <div class="collection-action"><label for="wall-collection">Collection</label><select id="wall-collection"></select><button class="filter" id="wall-collection-add">Add</button></div>
+      <button class="filter" id="remix" hidden><span data-icon="spark"></span> Remix in Studio</button>
+      <button class="filter" id="remove-design" hidden>Delete saved design</button>
+      <a class="open-image" id="open-image" target="_blank" rel="noopener">Open full-size image <span data-icon="arrowUpRight"></span></a>
+      <p class="wall-note" id="wall-status" role="status"></p>
+      <details><summary>Set as wallpaper on iPhone</summary><p>In the share sheet choose Save Image. Then go to Settings → Wallpaper → Add New Wallpaper → Photos. iOS applies the wallpaper from its own picker.</p></details>
+    </div>
+  </div>
+</dialog>
+<dialog id="studio" aria-labelledby="studio-title">
+  <div class="dialog-inner">
+    <button class="close icon-button" id="studio-close" aria-label="Close studio"><span data-icon="close"></span></button>
+    <div class="preview-stage"><canvas id="studio-image" class="studio-image" width="330" height="717" aria-label="Generated wallpaper preview"></canvas><img id="studio-full-image" class="studio-image" width="1320" height="2868" alt="Your full-size wallpaper" hidden></div>
+    <div class="preview-details studio-details">
+      <h2 id="studio-title">Wallpaper Studio</h2><p class="wall-note">Pick a pattern, try a palette, and make it yours.</p>
+      <div class="studio-tabs" aria-label="Studio modes"><button class="filter" id="pattern-mode" aria-pressed="true">Patterns</button><button class="filter" id="solid-mode" aria-pressed="false">Solid Colors</button></div>
+      <label class="studio-field studio-design">Pattern <select id="design"></select></label>
+      <div class="palettes" id="palettes" aria-label="Color palettes"></div>
+      <div class="studio-colors"><label class="studio-field">Base <input id="background" type="color" value="#172d96"></label><label class="studio-field">Accent <input id="accent" type="color" value="#40d3de"></label><label class="studio-field">Layer <input id="third" type="color" value="#ffeac2"></label></div>
+      <div id="pattern-controls">
+        <label class="studio-field">Scale <input id="scale" type="range" min="70" max="145" value="100"></label>
+        <label class="studio-field">Angle <input id="angle" type="range" min="-45" max="45" value="0"></label>
+        <label class="studio-field" id="depth-label">Shadow <input id="depth" type="range" min="0" max="100" value="64"></label>
+      </div>
+      <div class="studio-tools"><button class="filter" id="variation"><span data-icon="shuffle"></span> New variation</button><button class="filter" id="palette">Shuffle colors</button></div>
+      <div class="studio-save-row"><button class="primary" id="studio-share" disabled><span data-icon="share"></span> Save to Photos</button><button class="filter" id="studio-save"><span data-icon="heart"></span> Keep design</button></div>
+      <p id="studio-status" role="status"></p>
+    </div>
+  </div>
+</dialog>
+<dialog id="collection-dialog" class="install-modal" aria-labelledby="collection-dialog-title">
+  <form id="collection-form" class="install-content">
+    <button type="button" class="close icon-button" id="collection-close" aria-label="Cancel"><span data-icon="close"></span></button>
+    <h2 id="collection-dialog-title">New collection</h2>
+    <label class="studio-field" id="collection-name-label">Collection name <input id="collection-name" type="text" maxlength="40" required></label>
+    <p id="collection-dialog-note"></p>
+    <button type="submit" class="primary" id="collection-submit">Save collection</button>
+  </form>
+</dialog>
+<dialog id="install" class="install-modal" aria-labelledby="install-title">
+  <div class="install-content"><button class="close icon-button" id="install-close" aria-label="Close install instructions"><span data-icon="close"></span></button>
+  <h2 id="install-title">Install Fieldglass</h2>
+  <ol><li>Open Fieldglass in Safari.</li><li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li><li>Turn on <strong>Open as Web App</strong> and tap <strong>Add</strong>.</li></ol>
+  <a id="install-url" class="primary">Open app link <span data-icon="arrowUpRight"></span></a>
+  <p>If you're in the ChatGPT browser, use its menu to open this page in Safari.</p></div>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
