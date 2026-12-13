@@ -77,3 +77,9 @@ select { background:#fbfaf4; border:1px solid var(--line); border-radius:7px; pa
   .studio-link>span:nth-child(2){display:inline}
   .preview-details{padding-inline:14px}
 }
+.browse-source{display:flex;gap:8px;margin-bottom:12px}
+.online-next{display:grid;justify-items:center;gap:10px;margin:20px 0;text-align:center;color:var(--muted)}
+.online-next p:empty{display:none}
+#photo-credit{font-size:12px;margin-top:5px;overflow-wrap:anywhere}
+#photo-credit a{text-decoration:underline;text-underline-offset:3px}
+#online-controls input{accent-color:#2c493f}

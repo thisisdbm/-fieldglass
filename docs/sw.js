@@ -1,11 +1,11 @@
 "use strict";
 
-const shellCache = "fieldglass-shell-v2";
+const shellCache = "fieldglass-shell-v4";
 const imageCache = "fieldglass-images-v1";
 const scope = new URL(self.registration.scope);
 const imageIds = ["dunes", "himalaya", "tokyo", "aurora", "cobalt", "forest", "courtyard", "crescent", "sage", "freiburg", "tidal", "nebula", "beech", "platform", "silk", "tea-hills", "pink-arches", "jellyfish"];
 const shellFiles = [
-  "./", "index.html", "style.css?v=2", "app.js?v=2", "fieldglass.css", "patterns.js?v=2", "studio.js", "icon.svg", "icon.png", "manifest.webmanifest",
+  "./", "index.html", "style.css?v=2", "app.js?v=4", "fieldglass.css?v=4", "commons.js?v=4", "patterns.js?v=2", "studio.js", "icon.svg", "icon.png", "manifest.webmanifest",
   ...imageIds.map((id) => `art/${id}-thumb.webp`),
 ].map((path) => new URL(path, scope).href);
 

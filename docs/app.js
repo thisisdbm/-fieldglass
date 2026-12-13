@@ -73,6 +73,7 @@ const storage = {
     catch { /* Storage can be unavailable in some browser contexts. */ }
   },
 };
+const savedPhotos = storage.read("fieldglass-online-photos", {});
 const keptDesigns = storage.read("fieldglass-kept-designs", []);
 const collections = storage.read("fieldglass-collections", []);
 const featuredIds = ["pattern-paper-8", "pattern-orbs-4"];
@@ -114,6 +115,7 @@ function displayToast(message) {
 }
 
 function art(item, thumbnail = false) {
+  if (item.remote) return thumbnail ? item.remote.thumbnail : item.remote.image;
   if (item.settings) {
     if (!thumbnails.has(item.id)) thumbnails.set(item.id, atlasThumbnail(item.settings));
     return thumbnails.get(item.id);
@@ -134,11 +136,20 @@ function updateSavedHeader() {
   badge.hidden = !favorites.size;
 }
 
+function storePhoto(item) {
+  if (!item?.remote) return;
+  const kept = favorites.has(item.id) || collections.some(({ ids }) => ids.includes(item.id));
+  if (kept) savedPhotos[item.id] = item;
+  else delete savedPhotos[item.id];
+  storage.write("fieldglass-online-photos", savedPhotos);
+}
+
 function toggleFavorite(item) {
   const isSaved = !favorites.has(item.id);
   if (isSaved) favorites.add(item.id);
   else favorites.delete(item.id);
   storage.write("fieldglass-favorites", [...favorites]);
+  storePhoto(item);
   updateSavedHeader();
   if (savedOnly) {
     const focusedId = document.activeElement?.closest(".card")?.dataset.id;
@@ -152,7 +163,7 @@ function toggleFavorite(item) {
     updateFavoriteButton(cardButtons.get(item.id), item);
   }
   if (current?.id === item.id) updateFavoriteButton(byId("save-wall"), item);
-  if (isSaved && !item.settings && navigator.serviceWorker?.controller) {
+  if (isSaved && !item.remote && !item.settings && navigator.serviceWorker?.controller) {
     navigator.serviceWorker.controller.postMessage({ save: new URL(art(item), location.href).href });
   }
   displayToast(isSaved ? "Saved to favorites" : "Removed from favorites");
@@ -165,12 +176,28 @@ function searchable(item) {
   return normalizeSearch(`${item.title} ${item.category} ${item.note} ${item.tags}`).map((word) => termAliases[word] ?? word);
 }
 function renderGallery() {
+  byId("browse-source").hidden = savedOnly;
+  byId("online-controls").hidden = savedOnly || !online;
+  byId("online-next").hidden = savedOnly || !online;
+  byId("filters").hidden = !savedOnly && online;
+  document.querySelector(".browse-options:not(form)").hidden = !savedOnly && online;
+  byId("built-in").setAttribute("aria-pressed", String(!online));
+  byId("online-photos").setAttribute("aria-pressed", String(online));
+  search.placeholder = !savedOnly && online ? "Try kingfisher flight" : "Try gray material teal";
+  if (online && !savedOnly) {
+    byId("collection-title").textContent = "Discover";
+    byId("library-tools").hidden = true;
+    byId("empty").hidden = true;
+    byId("more").hidden = true;
+    byId("count").textContent = onlineResults.length + " online photos loaded";
+    return;
+  }
   const terms = normalizeSearch(search.value).filter((term) => !ignoredWords.has(term) || term === "space").map((term) => termAliases[term] ?? term);
   const tone = byId("tone").value;
   const clockFriendly = byId("clock-friendly").checked;
   const collection = collections.find((entry) => entry.id === activeCollection);
   const libraryIds = activeCollection === savedName ? favorites : new Set(collection?.ids ?? []);
-  const catalog = savedOnly ? [...keptDesigns, ...items] : items;
+  const catalog = savedOnly ? [...keptDesigns, ...items, ...Object.values(savedPhotos)] : items;
   visible = catalog.filter((item) => {
     const words = searchable(item);
     return (category === "All" || category === item.category)
@@ -191,7 +218,10 @@ function renderGallery() {
   gallery.replaceChildren();
   cardButtons.clear();
 
-  for (const [index, item] of visible.slice(0, displayLimit).entries()) {
+  visible.slice(0, displayLimit).forEach((item, index) => appendWallpaperCard(item, index, visible));
+}
+
+function appendWallpaperCard(item, index, group) {
     const card = document.createElement("article");
     card.className = "card";
     card.dataset.id = item.id;
@@ -211,7 +241,7 @@ function renderGallery() {
     label.className = "card-category";
     label.textContent = item.category;
     open.append(thumb, title, label);
-    open.addEventListener("click", () => openPreview(item, visible, open));
+    open.addEventListener("click", () => openPreview(item, group, open));
     const heart = document.createElement("button");
     heart.className = "icon-button card-save";
     heart.innerHTML = icon("heart");
@@ -220,7 +250,107 @@ function renderGallery() {
     cardButtons.set(item.id, heart);
     card.append(open, heart);
     gallery.append(card);
+}
+
+let online = false;
+let onlineResults = [];
+let onlineContinuation = {};
+let onlineController;
+let onlineSearchTimer;
+let onlineQuery = "";
+const onlineStatus = byId("online-status");
+const onlineMore = byId("online-more");
+
+function cancelOnlineSearch() {
+  clearTimeout(onlineSearchTimer);
+  onlineController?.abort();
+  onlineController = null;
+}
+function selectSource(next) {
+  cancelOnlineSearch();
+  online = next;
+  savedOnly = false;
+  category = "All";
+  displayLimit = limitStep;
+  updateSavedHeader();
+  updateFilters();
+  if (online) scheduleOnlineSearch(true);
+  else renderGallery();
+}
+byId("built-in").addEventListener("click", () => selectSource(false));
+byId("online-photos").addEventListener("click", () => selectSource(true));
+byId("online-controls").addEventListener("submit", (event) => {
+  event.preventDefault();
+  scheduleOnlineSearch(true);
+});
+byId("online-portrait").addEventListener("change", () => scheduleOnlineSearch(true));
+
+function scheduleOnlineSearch(immediate = false) {
+  cancelOnlineSearch();
+  onlineResults = [];
+  onlineContinuation = {};
+  onlineQuery = search.value.trim() || "wildlife photography";
+  gallery.replaceChildren();
+  cardButtons.clear();
+  onlineMore.hidden = true;
+  onlineStatus.textContent = "Searching Wikimedia Commons…";
+  renderGallery();
+  if (immediate) loadOnlinePage();
+  else onlineSearchTimer = setTimeout(loadOnlinePage, 450);
+}
+async function loadOnlinePage() {
+  if (!online || savedOnly || !onlineContinuation) return;
+  if (onlineController && !onlineController.signal.aborted) return;
+  const controller = new AbortController();
+  onlineController = controller;
+  const timeout = setTimeout(() => controller.abort(), 16000);
+  onlineMore.disabled = true;
+  onlineMore.hidden = true;
+  onlineStatus.textContent = "Searching Wikimedia Commons…";
+  try {
+    let pages = 0;
+    let found = false;
+    do {
+      const result = await searchCommons(onlineQuery, onlineContinuation, byId("online-portrait").checked, controller.signal);
+      if (controller.signal.aborted) return;
+      onlineContinuation = result.continuation;
+      const known = new Set(onlineResults.map(({ id }) => id));
+      const fresh = result.items.filter(({ id }) => !known.has(id));
+      fresh.forEach((item) => {
+        onlineResults.push(item);
+        appendWallpaperCard(item, onlineResults.length - 1, onlineResults);
+      });
+      pages++;
+      found = fresh.length > 0;
+      if (found) break;
+    } while (onlineContinuation && pages < 3);
+    renderGallery();
+    onlineStatus.textContent = onlineContinuation ? (onlineResults.length ? "" : "No suitable photos in these results. Load more or try a broader search.") :
+      onlineResults.length ? "You’ve reached the end of these results." : "No matching photos. Try a broader query or turn off Portrait only.";
+    onlineMore.textContent = "Load more photos";
+    onlineMore.dataset.auto = String(found);
+    onlineMore.hidden = !onlineContinuation;
+  } catch {
+    if (onlineController !== controller || !online || savedOnly) return;
+    onlineStatus.textContent = "Wikimedia Commons couldn’t load. Try again in a moment.";
+    onlineMore.textContent = "Retry";
+    onlineMore.hidden = false;
+  } finally {
+    clearTimeout(timeout);
+    if (onlineController === controller) {
+      onlineController = null;
+      onlineMore.disabled = false;
+    }
   }
+}
+onlineMore.addEventListener("click", loadOnlinePage);
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || onlineMore.hidden || onlineMore.disabled || onlineMore.textContent === "Retry") return;
+    if (onlineMore.dataset.auto !== "true") return;
+    loadOnlinePage();
+  });
+  observer.observe(onlineMore);
 }
 
 const filterButtons = ["All", "Wildlife", "Action", "Outdoors", "Illustration", "Material", "Geometric", "Patterns", "Abstract", "City", "Space"].map((label) => {
@@ -239,6 +369,8 @@ function updateFilters() {
 }
 
 byId("saved").addEventListener("click", () => {
+  cancelOnlineSearch();
+  online = false;
   savedOnly = !savedOnly;
   displayLimit = limitStep;
   category = "All";
@@ -262,7 +394,16 @@ byId("reset").addEventListener("click", () => {
   renderGallery();
   filterButtons[0].btn.focus();
 });
-search.addEventListener("input", () => { displayLimit = limitStep; renderGallery(); });
+search.addEventListener("input", () => {
+  if (online && !savedOnly) scheduleOnlineSearch();
+  else { displayLimit = limitStep; renderGallery(); }
+});
+search.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && online && !savedOnly) {
+    event.preventDefault();
+    scheduleOnlineSearch(true);
+  }
+});
 ["tone", "clock-friendly"].forEach((id) => byId(id).addEventListener("change", () => {
   displayLimit = limitStep;
   renderGallery();
@@ -274,6 +415,8 @@ byId("more").addEventListener("click", () => {
   gallery.children[nextIndex]?.querySelector(".card-open").focus({ preventScroll: true });
 });
 byId("hero-wildlife").addEventListener("click", () => {
+  cancelOnlineSearch();
+  online = false;
   savedOnly = false;
   displayLimit = limitStep;
   category = "Wildlife";
@@ -345,6 +488,7 @@ byId("collection-form").addEventListener("submit", (event) => {
       const id = `collection-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       collections.push({ id, name, ids: pendingCollectionItem ? [pendingCollectionItem.id] : [] });
       if (pendingCollectionItem) {
+        storePhoto(pendingCollectionItem);
         byId("wall-status").textContent = `Added to ${name}.`;
         updateCollectionOptions();
         byId("wall-collection").value = id;
@@ -376,6 +520,7 @@ byId("wall-collection-add").addEventListener("click", () => {
   const index = collection.ids.indexOf(current.id);
   if (index === -1) collection.ids.push(current.id);
   else collection.ids.splice(index, 1);
+  storePhoto(current);
   storage.write("fieldglass-collections", collections);
   byId("wall-status").textContent = index === -1 ? `Added to ${collection.name}.` : `Removed from ${collection.name}.`;
   updateCollectionAction();
@@ -408,7 +553,13 @@ function setWallpaper(item) {
   current = item;
   byId("wall-title").textContent = item.title;
   byId("wall-category").textContent = item.category;
-  byId("wall-note").textContent = item.note;
+  byId("wall-note").textContent = item.note ?? "";
+  const credit = byId("photo-credit");
+  credit.hidden = !item.remote;
+  if (item.remote) {
+    byId("credit-name").textContent = item.remote.creator + " · " + item.remote.license;
+    byId("credit-source").href = item.remote.source;
+  }
   byId("phone").style.backgroundColor = item.color;
   byId("wall-image").src = art(item, true);
   byId("wall-image").alt = item.title;
@@ -437,7 +588,7 @@ document.querySelectorAll("[data-feature]").forEach((button) => {
   button.addEventListener("click", () => openPreview(item, items, button));
 });
 byId("random").addEventListener("click", () => {
-  const choices = visible.length ? visible : items;
+  const choices = online && onlineResults.length ? onlineResults : visible.length ? visible : items;
   const remaining = choices.filter((item) => item !== current);
   const available = remaining.length ? remaining : choices;
   openPreview(available[Math.floor(Math.random() * available.length)], choices, byId("random"));
@@ -665,7 +816,11 @@ async function editedJpeg(blob, edits) {
     const context = canvas.getContext("2d", { alpha: false });
     const extra = (zoom - 100) / 200;
     const scale = zoom / 100;
-    context.drawImage(image, (x / 100 - 1) * extra * width, (y / 100 - 1) * extra * height, width * scale, height * scale);
+    const cover = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+    const fittedWidth = image.naturalWidth * cover * scale;
+    const fittedHeight = image.naturalHeight * cover * scale;
+    context.drawImage(image, (width - fittedWidth) / 2 + x / 100 * extra * width,
+      (height - fittedHeight) / 2 + y / 100 * extra * height, fittedWidth, fittedHeight);
     if (blur) {
       // Two resampling passes work in Safari even where CanvasRenderingContext2D.filter is unavailable.
       const sample = document.createElement("canvas");
@@ -708,11 +863,11 @@ async function prepareWallPhoto(item) {
       blob = await response.blob();
     }
     if (requested !== wallRequest) return;
-    if (hasEdits && blob?.type === "image/jpeg") blob = await editedJpeg(blob, edits);
+    if ((hasEdits || item.remote) && blob?.type.startsWith("image/")) blob = await editedJpeg(blob, edits);
     if (requested !== wallRequest) return;
     if (blob?.type !== "image/jpeg") throw new Error("Image unavailable");
     wallFile = new File([blob], `fieldglass-${item.id}.jpg`, { type: "image/jpeg" });
-    if (item.settings || hasEdits) {
+    if (item.settings || hasEdits || item.remote) {
       wallUrl = URL.createObjectURL(blob);
       openImage.href = wallUrl;
       openImage.hidden = false;

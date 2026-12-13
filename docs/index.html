@@ -12,10 +12,11 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css?v=2">
-<link rel="stylesheet" href="fieldglass.css">
+<link rel="stylesheet" href="fieldglass.css?v=4">
 <script src="studio.js" defer></script>
 <script src="patterns.js?v=2" defer></script>
-<script src="app.js?v=2" defer></script>
+<script src="commons.js?v=4" defer></script>
+<script src="app.js?v=4" defer></script>
 </head>
 <body>
 <header class="masthead"><div class="bar shell">
@@ -43,12 +44,24 @@
       <button class="filter" id="collection-rename" hidden>Rename</button>
       <button class="filter" id="collection-delete" hidden>Delete</button>
     </div>
+    <div class="browse-source" id="browse-source" aria-label="Wallpaper source">
+      <button class="filter" id="built-in" aria-pressed="true">Fieldglass</button>
+      <button class="filter" id="online-photos" aria-pressed="false">Online photos</button>
+    </div>
+    <form id="online-controls" class="browse-options" hidden>
+      <label><input type="checkbox" id="online-portrait"> Portrait only</label>
+      <button class="filter" type="submit">Search online</button>
+    </form>
     <div class="filters" id="filters" aria-label="Wallpaper categories"></div>
     <div class="browse-options">
       <label>Tone <select id="tone"><option value="">Any</option><option value="soft">Soft</option><option value="light">Light</option><option value="dark">Dark</option><option value="bright">Bright</option></select></label>
       <label class="clock-option"><input id="clock-friendly" type="checkbox"> Room for clock</label>
     </div>
     <div class="gallery" id="gallery"></div>
+    <div id="online-next" class="online-next" hidden>
+      <p id="online-status" role="status"></p>
+      <button class="filter" id="online-more" hidden>Load more photos</button>
+    </div>
     <button class="filter more" id="more" hidden>Show more wallpapers <span data-icon="arrowDown"></span></button>
     <div class="empty" id="empty" hidden><span data-icon="heart" id="empty-icon"></span><h3></h3><p></p><button class="primary" id="reset">Browse wallpapers <span data-icon="arrowUpRight"></span></button></div>
   </section>
@@ -70,6 +83,7 @@
     </div>
     <div class="preview-details">
       <p class="wall-category" id="wall-category"></p><h2 id="wall-title"></h2><p class="wall-note" id="wall-note"></p>
+      <p id="photo-credit" class="wall-note" hidden><span id="credit-name"></span> · <a id="credit-source" target="_blank" rel="noopener">Wikimedia Commons</a></p>
       <fieldset class="modes"><legend>Preview</legend><label><input type="radio" name="mode" value="lock" checked><span>Lock Screen</span></label><label><input type="radio" name="mode" value="home"><span>Home Screen</span></label><label><input type="radio" name="mode" value="clean"><span>Image</span></label></fieldset>
       <details class="image-edits"><summary>Crop, blur &amp; dim</summary>
         <label class="studio-field">Zoom <input id="wall-zoom" type="range" min="100" max="165" value="100"></label>
